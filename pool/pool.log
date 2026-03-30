@@ -1,0 +1,7 @@
+🖤 NanoCoin Pool v2.0 (Simple)
+================================
+
+⛏️  Pool started on :8081
+   GET  /job    - Get work
+   POST /submit - Submit share
+   GET  /stats  - Statistics

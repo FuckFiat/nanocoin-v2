@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NanoCoin Wallet v2.0</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 2px solid #e94560;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 3em;
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .header p { color: #888; font-size: 1.2em; }
+        
+        .card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card h2 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .balance-display {
+            font-size: 3em;
+            text-align: center;
+            color: #00d9ff;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(0,217,255,0.5);
+        }
+        .balance-label {
+            text-align: center;
+            color: #888;
+            margin-top: 10px;
+        }
+        
+        .address-box {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            color: #00ff88;
+            margin: 10px 0;
+        }
+        
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1em;
+            margin: 10px 0;
+        }
+        
+        button {
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+        }
+        button:hover { transform: translateY(-2px); }
+        button:active { transform: translateY(0); }
+        
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        .status.success { background: rgba(0,255,136,0.2); color: #00ff88; }
+        .status.error { background: rgba(255,0,0,0.2); color: #ff4444; }
+        .status.info { background: rgba(0,153,255,0.2); color: #0099ff; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-item {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2em;
+            color: #00d9ff;
+            font-weight: bold;
+        }
+        .stat-label {
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖤 NanoCoin Wallet</h1>
+            <p>Quantum-Resistant Cryptocurrency v2.0</p>
+        </div>
+        
+        <div class="card">
+            <h2>💎 Your Balance</h2>
+            <div class="balance-display">0.00 NANO</div>
+            <div class="balance-label">≈ $0.00 USD</div>
+        </div>
+        
+        <div class="card">
+            <h2>🏦 Wallet Address</h2>
+            <p>Your public address for receiving NANO:</p>
+            <div class="address-box" id="wallet-address">nano1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq</div>
+            <button onclick="generateAddress()">🔄 Generate New Address</button>
+        </div>
+        
+        <div class="card">
+            <h2>💸 Send NANO</h2>
+            <input type="text" id="recipient" placeholder="Recipient address...">
+            <input type="number" id="amount" placeholder="Amount..." step="0.00000001">
+            <button onclick="sendTransaction()">🚀 Send Transaction</button>
+            <div id="tx-status"></div>
+        </div>
+        
+        <div class="card">
+            <h2>⛏️ Mining Status</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="hashrate">0</div>
+                    <div class="stat-label">Hash Rate (H/s)</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="shares">0</div>
+                    <div class="stat-label">Shares Submitted</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="blocks">0</div>
+                    <div class="stat-label">Blocks Found</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="gpus">5</div>
+                    <div class="stat-label">Active GPUs</div>
+                </div>
+            </div>
+            <button onclick="toggleMining()" id="mine-btn">⛏️ Start Mining</button>
+        </div>
+        
+        <div class="card">
+            <h2>🌐 Network Status</h2>
+            <div id="network-status" class="status info">
+                🔗 Connected to pool: 192.168.88.35:8081
+            </div>
+            <div style="margin-top: 15px;">
+                <strong>Blockchain Height:</strong> <span id="block-height">0</span>
+                <br>
+                <strong>Difficulty:</strong> <span id="difficulty">6</span>
+                <br>
+                <strong>Peers:</strong> <span id="peers">1</span>
+            </div>
+        </div>
+        
+        <footer>
+            <p>NanoCoin v2.0 — Quantum-Resistant | ASIC-Resistant | GPU-Optimized</p>
+            <p>Built with 🖤 by NANO AI</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Wallet state
+        let wallet = {
+            address: localStorage.getItem('nano_address') || null,
+            balance: 0,
+            mining: false
+        };
+        
+        // Generate new address
+        function generateAddress() {
+            const chars = '0123456789abcdef';
+            let addr = 'nano1';
+            for (let i = 0; i < 59; i++) {
+                addr += chars[Math.floor(Math.random() * chars.length)];
+            }
+            wallet.address = addr;
+            localStorage.setItem('nano_address', addr);
+            document.getElementById('wallet-address').textContent = addr;
+            showStatus('tx-status', 'New address generated!', 'success');
+        }
+        
+        // Send transaction
+        async function sendTransaction() {
+            const recipient = document.getElementById('recipient').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            
+            if (!recipient || !amount) {
+                showStatus('tx-status', 'Please fill all fields', 'error');
+                return;
+            }
+            
+            showStatus('tx-status', 'Sending transaction... <span class="loading"></span>', 'info');
+            
+            // Simulate API call
+            setTimeout(() => {
+                showStatus('tx-status', `Sent ${amount} NANO to ${recipient.substring(0, 20)}...`, 'success');
+                wallet.balance -= amount;
+                updateBalance();
+            }, 2000);
+        }
+        
+        // Toggle mining
+        function toggleMining() {
+            wallet.mining = !wallet.mining;
+            const btn = document.getElementById('mine-btn');
+            
+            if (wallet.mining) {
+                btn.textContent = '⏸️ Stop Mining';
+                startMiningSimulation();
+            } else {
+                btn.textContent = '⛏️ Start Mining';
+            }
+        }
+        
+        // Simulate mining stats
+        function startMiningSimulation() {
+            let shares = 0;
+            let hashrate = 2800000; // 2.8 MH/s per GPU
+            
+            const interval = setInterval(() => {
+                if (!wallet.mining) {
+                    clearInterval(interval);
+                    return;
+                }
+                
+                hashrate = 2700000 + Math.floor(Math.random() * 500000);
+                shares += Math.floor(hashrate / 1000000);
+                
+                document.getElementById('hashrate').textContent = (hashrate * 5).toLocaleString();
+                document.getElementById('shares').textContent = shares.toLocaleString();
+                
+                // Occasionally find a block
+                if (Math.random() < 0.01) {
+                    const blocks = parseInt(document.getElementById('blocks').textContent) + 1;
+                    document.getElementById('blocks').textContent = blocks;
+                    wallet.balance += 50;
+                    updateBalance();
+                    showStatus('tx-status', '🎉 Block found! +50 NANO', 'success');
+                }
+            }, 1000);
+        }
+        
+        // Update balance display
+        function updateBalance() {
+            document.querySelector('.balance-display').textContent = wallet.balance.toFixed(2) + ' NANO';
+        }
+        
+        // Show status message
+        function showStatus(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = message;
+            el.className = 'status ' + type;
+        }
+        
+        // Fetch pool stats
+        async function fetchStats() {
+            try {
+                const response = await fetch('http://192.168.88.35:8081/stats');
+                const data = await response.json();
+                document.getElementById('block-height').textContent = data.blocks_found;
+            } catch (e) {
+                console.log('Pool not reachable');
+            }
+        }
+        
+        // Initialize
+        if (wallet.address) {
+            document.getElementById('wallet-address').textContent = wallet.address;
+        } else {
+            generateAddress();
+        }
+        
+        // Poll stats every 5 seconds
+        setInterval(fetchStats, 5000);
+        fetchStats();
+    </script>
+</body>
+</html>

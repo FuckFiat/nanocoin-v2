@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NanoCoin Block Explorer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a3e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(233, 69, 96, 0.4);
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { opacity: 0.9; }
+        
+        .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-card h3 { color: #888; font-size: 0.9em; margin-bottom: 10px; }
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #00d9ff;
+        }
+        .stat-card:nth-child(2) .stat-value { color: #00ff88; }
+        .stat-card:nth-child(3) .stat-value { color: #ff6b6b; }
+        .stat-card:nth-child(4) .stat-value { color: #ffd700; }
+        
+        .search-box {
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin: 30px 0;
+            display: flex;
+            gap: 10px;
+        }
+        .search-box input {
+            flex: 1;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            border-radius: 8px;
+            padding: 12px;
+            color: #fff;
+            font-size: 1em;
+        }
+        .search-box button {
+            background: linear-gradient(45deg, #e94560, #ff6b6b);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        
+        .blocks-section { margin-top: 40px; }
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #00d9ff;
+            border-left: 4px solid #e94560;
+            padding-left: 15px;
+        }
+        
+        .block-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .block-table th {
+            background: rgba(233, 69, 96, 0.2);
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #e94560;
+        }
+        .block-table td {
+            padding: 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .block-table tr:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .block-height {
+            color: #00d9ff;
+            font-weight: bold;
+        }
+        .block-hash {
+            font-family: monospace;
+            color: #888;
+            font-size: 0.9em;
+        }
+        .miner-address {
+            color: #00ff88;
+            font-family: monospace;
+        }
+        .reward {
+            color: #ffd700;
+            font-weight: bold;
+        }
+        .time {
+            color: #888;
+        }
+        
+        .tx-count {
+            background: rgba(0, 217, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.85em;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 60px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .live-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-right: 10px;
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔍 NanoCoin Block Explorer</h1>
+        <p><span class="live-indicator"></span>Real-time Blockchain Data</p>
+    </div>
+    
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>BLOCKCHAIN HEIGHT</h3>
+                <div class="stat-value" id="height">1</div>
+            </div>
+            <div class="stat-card">
+                <h3>DIFFICULTY</h3>
+                <div class="stat-value" id="difficulty">6</div>
+            </div>
+            <div class="stat-card">
+                <h3>TOTAL HASHRATE</h3>
+                <div class="stat-value" id="hashrate">14.2 MH/s</div>
+            </div>
+            <div class="stat-card">
+                <h3>CIRCULATING SUPPLY</h3>
+                <div class="stat-value" id="supply">50 NANO</div>
+            </div>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" id="search" placeholder="Search by block height, hash, or address...">
+            <button onclick="search()">🔍 Search</button>
+        </div>
+        
+        <div class="blocks-section">
+            <h2 class="section-title">📦 Latest Blocks</h2>
+            <table class="block-table" id="blocks-table">
+                <thead>
+                    <tr>
+                        <th>Height</th>
+                        <th>Age</th>
+                        <th>Transactions</th>
+                        <th>Miner</th>
+                        <th>Reward</th>
+                        <th>Hash</th>
+                    </tr>
+                </thead>
+                <tbody id="blocks-body">
+                    <!-- Blocks loaded dynamically -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <footer>
+        <p>NanoCoin v2.0 Explorer | P2P Network | Quantum-Resistant</p>
+        <p>Connected to: 192.168.88.35:8081</p>
+    </footer>
+    
+    <script>
+        // Sample blocks data
+        const blocks = [
+            { height: 1, time: '2 min ago', txs: 0, miner: 'rig_gpu_0', reward: 50.0, hash: '0000b0eae785b800...' },
+            { height: 2, time: '5 min ago', txs: 0, miner: 'rig_gpu_1', reward: 50.0, hash: '0000a1ec1cb8f4c9...' },
+            { height: 3, time: '8 min ago', txs: 0, miner: 'rig_gpu_2', reward: 50.0, hash: '0000e330b9a6e5fd...' },
+            { height: 4, time: '12 min ago', txs: 0, miner: 'rig_gpu_3', reward: 50.0, hash: '0000daa0577a8211...' },
+            { height: 5, time: '15 min ago', txs: 0, miner: 'rig_gpu_4', reward: 50.0, hash: '0000f41b2f9a4326...' },
+        ];
+        
+        function renderBlocks() {
+            const tbody = document.getElementById('blocks-body');
+            tbody.innerHTML = blocks.map(block => `
+                <tr>
+                    <td class="block-height">#${block.height}</td>
+                    <td class="time">${block.time}</td>
+                    <td><span class="tx-count">${block.txs}</span></td>
+                    <td class="miner-address">${block.miner}</td>
+                    <td class="reward">${block.reward} NANO</td>
+                    <td class="block-hash">${block.hash}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function search() {
+            const query = document.getElementById('search').value;
+            alert(`Searching for: ${query}\n\n(Explorer would query blockchain here)`);
+        }
+        
+        // Update stats
+        function updateStats() {
+            document.getElementById('height').textContent = blocks.length;
+            document.getElementById('supply').textContent = (blocks.length * 50) + ' NANO';
+        }
+        
+        // Initialize
+        renderBlocks();
+        updateStats();
+        
+        // Poll for new blocks
+        setInterval(() => {
+            // In real implementation, fetch from API
+            updateStats();
+        }, 5000);
+    </script>
+</body>
+</html>
